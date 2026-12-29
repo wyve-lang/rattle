@@ -56,12 +56,24 @@ toolchain_crates() {
   echo compiler_builtins 0.1.160
 }
 
+# unpack_yanked NAME VERSION, and print the manifest's path. Cargo no longer chooses such a version by itself. The lock
+# file says what is in it.
+unpack_yanked() {
+  local sum
+  sum=$(grep -A3 -Fx "name = \"$1\"" Cargo.lock | grep -A2 -Fx "version = \"$2\"" | sed -En 's/^checksum = "(.*)"/\1/p')
+  [ "$sum" ] || fail "$1 $2 is not in the lock file"
+  curl -sSfL -o "$work/fetch/crate" "https://static.crates.io/crates/$1/$1-$2.crate"
+  echo "$sum  $work/fetch/crate" | sha256sum --check --status || fail "$1 $2 is not what the lock file says"
+  tar xzf "$work/fetch/crate" -C "$work/fetch"
+  echo "$work/fetch/$1-$2/Cargo.toml"
+}
+
 # copy_crate NAME VERSION, and print its row. Cargo only unpacks the crate.
 copy_crate() {
   local manifest license files
   echo "$1 = { version = \"=$2\", default-features = false }" | depend_on
-  manifest=$(cargo metadata --quiet --format-version 1 --filter-platform $musl --manifest-path "$scratch" |
-    grep -o "[^\"]*/$1-$2/Cargo.toml")
+  manifest=$(cargo metadata --quiet --format-version 1 --filter-platform $musl --manifest-path "$scratch" 2> /dev/null |
+    grep -o "[^\"]*/$1-$2/Cargo.toml") || manifest=$(unpack_yanked "$1" "$2")
 
   license=$(sed -En 's/^license = "(.*)"/\1/p' "$manifest")
   [[ $license =~ ^(MIT|Apache-2\.0|LLVM-exception|Unlicense|0BSD|Zlib|OR|AND|WITH|[ ()/])+$ ]] ||

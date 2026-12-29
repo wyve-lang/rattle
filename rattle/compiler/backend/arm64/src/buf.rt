@@ -3,6 +3,8 @@
 
 //! Fast single-pass ARM64 instruction buffer with O(1) labels, link-time fixups, and memory helpers.
 
+#![dialect(Rust)]
+
 use crate::arm64::*;
 
 mod copies;

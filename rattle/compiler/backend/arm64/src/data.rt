@@ -3,6 +3,8 @@
 
 //! Statics, descriptors, vtables (dyn tables), thread locals, interning, and pointer relocations.
 
+#![dialect(Rust)]
+
 use crate::buf::*;
 use base::ItemId;
 use layout::{Concrete, Environment, Types, View};

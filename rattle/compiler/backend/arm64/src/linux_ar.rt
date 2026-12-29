@@ -9,6 +9,8 @@
 //! `.note.GNU-stack` section so `gcc main.c libfoo.a -o app` links cleanly with zero warnings
 //! and zero extra dynamic dependencies.
 
+#![dialect(Rust)]
+
 use crate::linux_elf::ExportedSymbol;
 
 const ET_REL: u16 = 1;

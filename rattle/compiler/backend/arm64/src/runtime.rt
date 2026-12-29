@@ -4,6 +4,8 @@
 //! Native ARM64 Darwin runtime routines, Linux->Darwin syscall adapters, and Apple Silicon
 //! AAPCS64 FFI shim adapters (for `libantt_facade.dylib`).
 
+#![dialect(Rust)]
+
 use crate::arm64::*;
 use crate::buf::*;
 use crate::darwin::*;

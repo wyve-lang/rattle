@@ -3,6 +3,18 @@
 
 //! AArch64 (arm64) ISA types and 32-bit little-endian instruction encoder for Apple Silicon macOS.
 
+#![dialect(Rust)]
+
+/// `a - b`, which may be negative.
+pub fn gap(a: u64, b: u64) -> i64 {
+    a.wrapping_sub(b) as i64
+}
+
+/// `a + b` of an addend in two's complement.
+pub fn signed_sum(a: u64, b: u64) -> i64 {
+    a.wrapping_add(b) as i64
+}
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Width {
     B8,

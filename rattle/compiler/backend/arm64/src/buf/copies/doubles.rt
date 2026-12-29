@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
+#![dialect(Rust)]
+
 use super::{BranchKind, COPY, DATA, DEST, LEFT, RIGHT, CodeBuf, fields};
 use crate::arm64::*;
 

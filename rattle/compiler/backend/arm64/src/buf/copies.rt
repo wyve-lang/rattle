@@ -2,6 +2,8 @@
 
 // Copy propagation inside straight-line stretches. Unknown encodings and
 // branch targets end a stretch. Only a register-to-register MOV can be erased.
+
+#![dialect(Rust)]
 mod doubles;
 
 use super::{BranchKind, BranchPatch, CodeBuf};

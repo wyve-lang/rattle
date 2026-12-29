@@ -3,6 +3,8 @@
 
 //! Apple Silicon Darwin / libSystem.B.dylib imports, foreign dylib imports, and syscall table.
 
+#![dialect(Rust)]
+
 pub const LIBSYSTEM_IMPORTS: [&str; 81] = [
     "__exit",                                //  0
     "___error",                              //  1

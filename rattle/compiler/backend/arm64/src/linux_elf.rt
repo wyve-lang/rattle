@@ -13,6 +13,8 @@
 //!   eager `R_AARCH64_RELATIVE` + `R_AARCH64_GLOB_DAT` binding via `.rela.dyn` and `.got`
 //!   (zero PLT stubs needed), `DT_NEEDED`, and `DT_RUNPATH`.
 
+#![dialect(Rust)]
+
 use crate::macho::LayoutOffsets;
 use crate::sha256;
 

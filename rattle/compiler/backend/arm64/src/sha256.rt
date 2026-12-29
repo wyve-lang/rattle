@@ -4,6 +4,8 @@
 //! Pure-Rattle SHA-256 and Apple Silicon ad-hoc `LC_CODE_SIGNATURE` SuperBlob builder.
 //! Produces deterministic, kernel-accepted arm64 Mach-O signatures without invoking `codesign`.
 
+#![dialect(Rust)]
+
 macro_rules! sha_round {
     ($a:ident, $b:ident, $c:ident, $d:ident, $e:ident, $f:ident, $g:ident, $h:ident, $k:expr, $w:ident) => {{
         let s1 = (($e >> 6) | ($e << 26)) ^ (($e >> 11) | ($e << 21)) ^ (($e >> 25) | ($e << 7));

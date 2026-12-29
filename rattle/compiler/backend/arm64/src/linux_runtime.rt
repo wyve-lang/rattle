@@ -9,6 +9,8 @@
 //! `svc #0` syscall emission with x86-64->aarch64 `O_*` flag remapping, 128->144 byte `struct stat`
 //! repacking, and legacy syscall lowering.
 
+#![dialect(Rust)]
+
 use crate::arm64::*;
 use crate::buf::*;
 use crate::runtime::rt_key;

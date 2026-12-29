@@ -3,6 +3,8 @@
 
 //! Monomorphizing ARM64 MIR function code generator.
 
+#![dialect(Rust)]
+
 use crate::arm64::*;
 use crate::buf::*;
 use crate::data::Interner;

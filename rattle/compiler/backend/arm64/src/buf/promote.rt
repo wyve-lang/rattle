@@ -2,6 +2,8 @@
 
 // Keep frequently used, non-addressed frame locations in registers. This works
 // on the emitter's own instructions before local and image relocations are set.
+
+#![dialect(Rust)]
 use crate::arm64::*;
 use super::CodeBuf;
 

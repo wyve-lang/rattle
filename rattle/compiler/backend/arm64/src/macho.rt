@@ -4,6 +4,8 @@
 //! 16 KiB Apple Silicon 64-bit Mach-O executable emitter with `LC_DYLD_CHAINED_FIXUPS`,
 //! optional second `LC_LOAD_DYLIB` (e.g. `libantt_facade.dylib`), and embedded ad-hoc `LC_CODE_SIGNATURE`.
 
+#![dialect(Rust)]
+
 use crate::darwin::DylibImport;
 use crate::linux_elf::ExportedSymbol;
 use crate::sha256;

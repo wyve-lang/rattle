@@ -3,6 +3,8 @@
 
 //! ARM64 code generation for scalar integer, 128-bit integer, floating-point, wide, and atomic operations.
 
+#![dialect(Rust)]
+
 use crate::arm64::*;
 use crate::buf::*;
 use crate::runtime::rt_key;

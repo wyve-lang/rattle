@@ -33,10 +33,12 @@ tested: `wyvec` for the Mac has to give the same output as `wyvec` built by the 
 On x86-64 Linux, with an official compiler:
 
 ```sh
-cd rattle && RATTLE_LAST_STAGE=3 ./bootstrap.sh /path/to/official/rattle
+cd rattle && ./bootstrap.sh /path/to/official/rattle
 ```
 
-**Do not use stages 4 and 5 for ARM64.** With `-O3`, the official optimizer makes a wrong compiler out of right source: in
-`preserve`, in `backend/arm64/src/buf/promote.rt`, the offsets -3, -5 and -7 of the saved registers all become -1. The
-programs that this compiler writes for the Mac stop with a bus error at the start. The compilers of stages 2 and 3 do not
-have this: both write the same bytes.
+## A mistake of the port that is corrected here
+
+In plain Rattle, `n as u32` needs a proof that the number fits. A build without proofs checks nothing, and `-O3` relies
+on it. The backend used `as` to cut off negative numbers: with `-O3`, the offsets -3, -5 and -7 of the saved registers all
+became -1, and the programs that this compiler wrote for the Mac stopped with a bus error at the start. Now its modules
+are in the Rust dialect, where `as` does cut off, and where an overflow or a bad index stops the compiler.

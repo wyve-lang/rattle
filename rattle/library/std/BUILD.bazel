@@ -12,7 +12,6 @@ rattle_library(
     unproved = [
         "error-unproved",
         "object-unproved",
-        "os-linux-unproved",
         "rc-object-counts-unproved",
         "string-unproved",
         "sync-arc-object-counts-unproved",

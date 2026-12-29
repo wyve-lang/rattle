@@ -13,6 +13,8 @@
 #
 # Given a compiler, as in `./bootstrap.sh build/rattle`, it has that build stage 1, which is much faster.
 # That compiler is then trusted, and no stage has a theorem.
+#
+# With RATTLE_LAST_STAGE=3, stage 3 is build/rattle. O3 makes a compiler whose ARM64 code is wrong: see ../MACOS.md.
 
 set -euo pipefail
 
@@ -49,6 +51,13 @@ link build/stage1/bootstrap build/stage2 rattle --image $image
 echo "Stage 3"
 optimize build/stage2/rattle build/stage3
 link build/stage2/rattle build/stage3 rattle --image $image
+
+if [ "${RATTLE_LAST_STAGE:-5}" = 3 ]; then
+  install build/stage3/rattle build/rattle
+  echo "The compiler is build/rattle, a dev build, and no theorem covers it."
+  sha256sum build/rattle
+  exit
+fi
 
 for stage in 4 5; do
   echo "Stage $stage"

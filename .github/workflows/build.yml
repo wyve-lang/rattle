@@ -17,7 +17,13 @@ env:
   OFFICIAL: 3237c1496bb7566637d2bacf51c67d8c984d4e56
 
 jobs:
+  # The first stage takes many hours on four processors, and a job may take six. It goes on from where it stopped, so each
+  # part hands what it has to the next one. Once the compiler is there, it is kept and the parts have nothing to do.
   official:
+    strategy:
+      max-parallel: 1
+      matrix:
+        part: [1, 2, 3, 4, 5]
     runs-on: ubuntu-24.04
     timeout-minutes: 355
     steps:
@@ -31,23 +37,37 @@ jobs:
         with:
           ref: ${{ env.OFFICIAL }}
           path: source
+      - uses: actions/cache/restore@v4
+        if: steps.kept.outputs.cache-hit != 'true'
+        with:
+          path: source/rattle/build/stage1
+          key: progress-${{ env.OFFICIAL }}-${{ github.run_id }}-${{ matrix.part }}
+          restore-keys: progress-${{ env.OFFICIAL }}-
       - name: bootstrap
+        id: bootstrap
         if: steps.kept.outputs.cache-hit != 'true'
         run: |
           free -g; nproc
-          (cd source/antt && rustup target add x86_64-unknown-linux-musl)
-          (cd source/rattle && ./bootstrap.sh)
-          mkdir official; cp source/rattle/build/rattle official/
-      - run: sha256sum official/rattle | tee -a "$GITHUB_STEP_SUMMARY"
+          cd source/rattle; (cd ../antt && rustup target add x86_64-unknown-linux-musl)
+          # its first act is to take away what an earlier run has left
+          grep -c '^rm -rf build/stage{1..5}$' bootstrap.sh | grep -qx 1; sed -i '/^rm -rf build\/stage{1..5}$/d' bootstrap.sh
+          code=0; timeout --kill-after=60 290m ./bootstrap.sh || code=$?
+          case $code in
+            0) mkdir ../../official; cp build/rattle ../../official/ ;;
+            124|137) pkill antt || true; sleep 5; du -sh build/stage1; echo "goes on in the next part" ;;
+            *) exit $code ;;
+          esac
+          [ $code = 0 ] && echo "done=true" >> "$GITHUB_OUTPUT" || true
       - uses: actions/cache/save@v4
-        if: steps.kept.outputs.cache-hit != 'true'
+        if: steps.bootstrap.outputs.done == 'true'
         with:
           path: official
           key: official-${{ env.OFFICIAL }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/cache/save@v4
+        if: steps.kept.outputs.cache-hit != 'true' && steps.bootstrap.outputs.done != 'true'
         with:
-          name: rattle-official-linux-x86_64
-          path: official/rattle
+          path: source/rattle/build/stage1
+          key: progress-${{ env.OFFICIAL }}-${{ github.run_id }}-${{ matrix.part }}
 
   fork:
     needs: official
@@ -55,13 +75,18 @@ jobs:
     timeout-minutes: 240
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/cache/restore@v4
+        with:
+          path: official
+          key: official-${{ env.OFFICIAL }}
+          fail-on-cache-miss: true
+      - uses: actions/upload-artifact@v4
         with:
           name: rattle-official-linux-x86_64
-          path: given
+          path: official/rattle
       - name: bootstrap
         run: |
-          chmod +x given/rattle; given="$PWD/given/rattle"
+          given="$PWD/official/rattle"; sha256sum "$given" | tee -a "$GITHUB_STEP_SUMMARY"
           (cd antt && rustup target add x86_64-unknown-linux-musl)
           (cd rattle && ./bootstrap.sh "$given")
       - name: what stages 2 and 5 write for ARM64 is the same

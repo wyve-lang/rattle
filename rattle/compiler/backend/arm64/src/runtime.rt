@@ -922,6 +922,46 @@ pub fn emit_syscall(name: &str) -> CodeBuf {
             b.emit(ldp_post(FP, LR, SP, 2));
             b.emit(RET);
         }
+        CallKind::Readlink => {
+            // readlink(path, buffer, size)
+            b.emit(stp_pre(FP, LR, SP, -2));
+            b.emit(mov_sp(FP, SP));
+            b.emit(mov_reg(X3, X2));
+            b.emit(mov_reg(X2, X1));
+            b.emit(mov_reg(X1, X0));
+            b.emit(movn(X0, 1, 0)); // -2 = Darwin AT_FDCWD
+            b.call_import(IMP_READLINKAT);
+            check_posix_error(&mut b);
+            b.emit(ldp_post(FP, LR, SP, 2));
+            b.emit(RET);
+        }
+        CallKind::Symlink => {
+            // symlink(target, path)
+            b.emit(stp_pre(FP, LR, SP, -2));
+            b.emit(mov_sp(FP, SP));
+            b.emit(mov_reg(X2, X1));
+            b.emit(movn(X1, 1, 0)); // -2 = Darwin AT_FDCWD
+            b.call_import(IMP_SYMLINKAT);
+            check_posix_error(&mut b);
+            b.emit(ldp_post(FP, LR, SP, 2));
+            b.emit(RET);
+        }
+        CallKind::IsTerminal => {
+            // The library asks a terminal for its settings only to know whether it is one. The two systems write them in
+            // other ways, so the buffer is left as it is.
+            let yes = b.new_label();
+            b.emit(stp_pre(FP, LR, SP, -2));
+            b.emit(mov_sp(FP, SP));
+            b.call_import(IMP_ISATTY);
+            b.emit(mov_reg(X9, X0));
+            b.emit(movz(X0, 0, 0));
+            b.emit(cmp_imm(X9, 1));
+            b.b_cond(Cond::Eq, yes);
+            b.emit(movn(X0, 24, 0)); // -25 = -ENOTTY
+            b.bind(yes);
+            b.emit(ldp_post(FP, LR, SP, 2));
+            b.emit(RET);
+        }
         CallKind::Unlink => {
             b.emit(stp_pre(FP, LR, SP, -2));
             b.emit(mov_sp(FP, SP));

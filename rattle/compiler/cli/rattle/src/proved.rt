@@ -82,7 +82,8 @@ pub fn arm64_image(
         CrateType::Cdylib => arm64_macos::Arm64OutputKind::SharedLib,
         CrateType::Staticlib => arm64_macos::Arm64OutputKind::StaticLib,
     };
-    arm64_macos::compile_with_options(
+    let mut missing = Vec::new();
+    let image = arm64_macos::compile_with_options(
         os,
         cpu,
         output_kind,
@@ -94,7 +95,20 @@ pub fn arm64_image(
         arguments.dynamic_linker,
         effective_soname(arguments),
         program.limits,
-    )
+        &mut missing,
+    )?;
+    note_missing(&missing)?;
+    Ok(image)
+}
+
+/// Such a call fails as one that the system does not have, which a program may or may not expect.
+#[never_panics]
+#[unconfined]
+fn note_missing(names: &[String]) -> Result<(), String> {
+    for name in names {
+        disk::note(&format!("note: the call `{name}` always fails on macOS, with ENOSYS"))?;
+    }
+    Ok(())
 }
 
 /// The CPU that `--cpu` names, or else the usual one for `os`.

@@ -219,6 +219,7 @@ pub fn arm64_link(arguments: &Arguments<'_>, pool: &Pool) -> Result<(), String> 
         CrateType::Cdylib => arm64_macos::Arm64OutputKind::SharedLib,
         CrateType::Staticlib => arm64_macos::Arm64OutputKind::StaticLib,
     };
+    let mut missing = Vec::new();
     let image = arm64_macos::compile_with_options(
         os,
         cpu,
@@ -231,7 +232,11 @@ pub fn arm64_link(arguments: &Arguments<'_>, pool: &Pool) -> Result<(), String> 
         arguments.dynamic_linker,
         effective_soname(arguments),
         limits,
+        &mut missing,
     )?;
+    for name in &missing {
+        disk::note(&format!("note: the call `{name}` always fails on macOS, with ENOSYS"))?;
+    }
     let outcome = if matches!(arguments.crate_type, CrateType::Staticlib) {
         disk::write(arguments.output, &image)
     } else {

@@ -164,6 +164,7 @@ pub const IMP_PREADV: u32 = 74;
 pub const IMP_PWRITEV: u32 = 75;
 pub const IMP_MKDIR: u32 = 76;
 pub const IMP_RMDIR: u32 = 77;
+pub const IMP_ISATTY: u32 = 68;
 pub const IMP_FLOCK: u32 = 78;
 pub const IMP_KQUEUE: u32 = 79;
 pub const IMP_KEVENT: u32 = 80;
@@ -174,6 +175,9 @@ pub enum CallKind {
     Dirfd(u32),
     Dirfd2(u32),
     Symlinkat,
+    Readlink,
+    Symlink,
+    IsTerminal,
     Unlink,
     Unlinkat,
     Rename,
@@ -206,6 +210,11 @@ pub enum CallKind {
     FcntlGetfl,
     FcntlSetfl,
     Enosys,
+}
+
+/// Does a Mac program that makes this call only get the answer that there is no such call?
+pub fn is_missing(name: &str) -> bool {
+    matches!(lookup_syscall(name), CallKind::Enosys)
 }
 
 pub fn lookup_syscall(name: &str) -> CallKind {
@@ -251,6 +260,9 @@ pub fn lookup_syscall(name: &str) -> CallKind {
         "fchmodat" => CallKind::Dirfd(IMP_FCHMODAT),
         "readlinkat" => CallKind::Dirfd(IMP_READLINKAT),
         "symlinkat" => CallKind::Symlinkat,
+        "readlink" => CallKind::Readlink,
+        "symlink" => CallKind::Symlink,
+        "ioctl_tcgets" => CallKind::IsTerminal,
         "linkat" => CallKind::Dirfd2(IMP_LINKAT),
         "kill" => CallKind::Direct(IMP_KILL),
         "socket" => CallKind::Socket,

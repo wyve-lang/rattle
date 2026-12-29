@@ -47,7 +47,7 @@ pub enum Arm64OutputKind {
 use crate::{data, emit, linux_ar, linux_elf, linux_runtime, macho, runtime};
 use crate::arm64::{b_rel, bl_rel, gap, movk, movz, signed_sum};
 use crate::buf::*;
-use crate::darwin::{DylibImport, LIBSYSTEM_IMPORTS};
+use crate::darwin::{is_missing, DylibImport, LIBSYSTEM_IMPORTS};
 use crate::data::{EncodedData, Interner};
 use crate::linux_ar::{
     ElfRela, FIRST_GLOBAL_SYM, R_AARCH64_ABS64, R_AARCH64_ADD_ABS_LO12_NC,
@@ -179,6 +179,7 @@ pub fn compile_program_for_with_linker(
         None,
         limits,
         true,
+        &mut Vec::new(),
     )
 }
 
@@ -209,6 +210,7 @@ pub fn compile_program_with_crossings(
         None,
         limits,
         true,
+        &mut Vec::new(),
     )
 }
 
@@ -238,10 +240,12 @@ pub fn compile_program_with_crossings_and_linker(
         None,
         limits,
         true,
+        &mut Vec::new(),
     )
 }
 
-/// Compile a program or C-ABI library (`.so`, `.a`, or `.dylib`) for the selected ARM64 OS.
+/// Compile a program or C-ABI library (`.so`, `.a`, or `.dylib`) for the selected ARM64 OS. `missing` gets the names of
+/// the system calls in it that macOS has no answer for here.
 #[partial]
 pub fn compile_with_options(
     os: Arm64Os,
@@ -255,6 +259,7 @@ pub fn compile_with_options(
     dynamic_linker: Option<&str>,
     soname: Option<&str>,
     limits: CompilationConfig,
+    missing: &mut Vec<String>,
 ) -> Result<Vec<u8>, String> {
     emit_program(
         os,
@@ -269,6 +274,7 @@ pub fn compile_with_options(
         soname,
         limits,
         true,
+        missing,
     )
 }
 
@@ -340,6 +346,7 @@ fn emit_program(
     soname: Option<&str>,
     limits: CompilationConfig,
     short_branches: bool,
+    missing: &mut Vec<String>,
 ) -> Result<Vec<u8>, String> {
     let is_linux = matches!(os, Arm64Os::Linux);
     let armv80_atomics = matches!(cpu, Arm64Cpu::Armv80A);
@@ -815,6 +822,9 @@ fn emit_program(
             let Some(name) = interner.syscalls.get(key.id as usize) else {
                 return Err(String::from("arm64: internal missing syscall in interner"));
             };
+            if !is_linux && is_missing(name.as_str()) && !missing.contains(name) {
+                missing.push(name.clone());
+            }
             let buf = if is_linux {
                 linux_runtime::emit_syscall(name.as_str())
             } else {
@@ -977,6 +987,7 @@ fn emit_program(
             soname,
             limits,
             false,
+            missing,
         );
     }
 

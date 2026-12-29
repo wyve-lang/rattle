@@ -1,0 +1,83 @@
+name: build
+# Builds the official Rattle (the branch `main`) from nothing, and with it this branch. No binary comes from elsewhere.
+on:
+  workflow_dispatch:
+  push:
+    branches: [macos]
+    paths: [.github/workflows/build.yml, antt/**, rattle/compiler/**, rattle/library/**, rattle/bootstrap/**, rattle/bootstrap.sh]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  OFFICIAL: 3237c1496bb7566637d2bacf51c67d8c984d4e56
+
+jobs:
+  official:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    steps:
+      - uses: actions/cache/restore@v4
+        id: kept
+        with:
+          path: official
+          key: official-${{ env.OFFICIAL }}
+      - uses: actions/checkout@v4
+        if: steps.kept.outputs.cache-hit != 'true'
+        with:
+          ref: ${{ env.OFFICIAL }}
+          path: source
+      - name: bootstrap
+        if: steps.kept.outputs.cache-hit != 'true'
+        run: |
+          free -g; nproc
+          (cd source/antt && rustup target add x86_64-unknown-linux-musl)
+          (cd source/rattle && ./bootstrap.sh)
+          mkdir official; cp source/rattle/build/rattle official/
+      - run: sha256sum official/rattle | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/cache/save@v4
+        if: steps.kept.outputs.cache-hit != 'true'
+        with:
+          path: official
+          key: official-${{ env.OFFICIAL }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rattle-official-linux-x86_64
+          path: official/rattle
+
+  fork:
+    needs: official
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: rattle-official-linux-x86_64
+          path: given
+      - name: bootstrap
+        run: |
+          chmod +x given/rattle; given="$PWD/given/rattle"
+          (cd antt && rustup target add x86_64-unknown-linux-musl)
+          (cd rattle && ./bootstrap.sh "$given")
+      - name: what stages 2 and 5 write for ARM64 is the same
+        run: |
+          cd rattle; l=library
+          for c in build/stage2/rattle build/rattle; do for t in arm64-macos aarch64-linux; do
+            ./$c build --unproved --target $t --crate-name main --output "$RUNNER_TEMP/$(echo $c | tr / _)-$t" --library-crates core,os,access,heap,global,alloc,std core=$l/core/src/lib.rt os=$l/os/src/lib.rt,core global=$l/global/src/lib.rt,core access=$l/access/src/lib.rt,core,os alloc=$l/alloc/src/lib.rt,core,global heap=$l/heap/src/lib.rt,core,os,access,alloc std=$l/std/src/lib.rt,core,os,access,heap,global,alloc main=tests/first_programs/word_frequency/src/main.rt,core,os,std
+          done; done
+          for t in arm64-macos aarch64-linux; do cmp "$RUNNER_TEMP/build_stage2_rattle-$t" "$RUNNER_TEMP/build_rattle-$t"; done
+      - name: pack
+        run: |
+          mkdir -p "rattle-linux-x86_64"; cp -r rattle/library LICENSE* MACOS.md rattle-linux-x86_64/; mkdir rattle-linux-x86_64/build; cp rattle/build/rattle rattle-linux-x86_64/build/
+          git rev-parse HEAD > rattle-linux-x86_64/COMMIT; tar -cJf rattle-linux-x86_64.tar.xz rattle-linux-x86_64
+          sha256sum rattle/build/rattle rattle-linux-x86_64.tar.xz | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rattle-linux-x86_64
+          path: rattle-linux-x86_64.tar.xz
+          compression-level: 0

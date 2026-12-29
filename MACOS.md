@@ -36,6 +36,8 @@ On x86-64 Linux, with an official compiler:
 cd rattle && ./bootstrap.sh /path/to/official/rattle
 ```
 
+`.github/workflows/build.yml` does this from nothing: first the official compiler from the official source, then this one.
+
 ## A mistake of the port that is corrected here
 
 In plain Rattle, `n as u32` needs a proof that the number fits. A build without proofs checks nothing, and `-O3` relies
